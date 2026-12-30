@@ -10,7 +10,7 @@ Aplicação Web para apoio à gestão da reação a catástrofes por uma entidad
 - **Nome:** Alcides Santos
  - **Número:** 250000693
 - **Nome:** Gonçalo Lopes
- - **Número:** 250001498
+ - **Número:** 240001498
 - **Nome:** Miguel Gonçalves
  - **Número:** 240001085
  
