@@ -154,57 +154,7 @@ export default function IncidentDetailPage() {
 
       {acaoError && <ErrorMessage error={acaoError} />}
 
-      {isGestor && !isTerminal && (
-        <div className="panel">
-          <h3>Atualizar estado / severidade</h3>
-          <div className="form-row">
-            <label className="form-field">
-              <span>Estado</span>
-              <select value={incident.status} onChange={alterarEstado} disabled={busy}>
-                {ESTADOS.map((e) => (
-                  <option key={e} value={e}>
-                    {e}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="form-field">
-              <span>Severidade</span>
-              <select value={incident.severity} onChange={alterarSeveridade} disabled={busy}>
-                {SEVERIDADES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
-      )}
-
-      {isCoordenador && !isTerminal && (
-        <div className="panel">
-          <h3>Atribuir a operador</h3>
-          <div className="form-row">
-            <label className="form-field">
-              <span>Operador</span>
-              <select value={assignedToId} onChange={(e) => setAssignedToId(e.target.value)}>
-                <option value="">— escolher —</option>
-                {operadores.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name} ({o.region || "sem região"})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn btn-primary" onClick={atribuir} disabled={busy || !assignedToId}>
-              Atribuir
-            </button>
-          </div>
-        </div>
-      )}
-
-      {isGestor && !isTerminal && (
+      {isGestor && (
         <div className="panel">
           <h3>Recursos</h3>
           <h4>Alocados a esta ocorrência</h4>
@@ -231,28 +181,60 @@ export default function IncidentDetailPage() {
                 ))}
             </ul>
           )}
-          <h4>Alocar recurso</h4>
+
+          {!isTerminal && (
+            <>
+              <h4>Alocar recurso</h4>
+              <div className="form-row">
+                <label className="form-field">
+                  <span>Recurso disponível</span>
+                  <select value={resourceId} onChange={(e) => setResourceId(e.target.value)}>
+                    <option value="">— escolher —</option>
+                    {recursos
+                      .filter((r) => r.status === "AVAILABLE")
+                      .map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} ({r.kind}, {r.region})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={alocar}
+                  disabled={busy || !resourceId}
+                >
+                  Alocar
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {isCoordenador && !isTerminal && (
+        <div className="panel">
+          <h3>Atribuir a operador</h3>
           <div className="form-row">
             <label className="form-field">
-              <span>Recurso disponível</span>
-              <select value={resourceId} onChange={(e) => setResourceId(e.target.value)}>
+              <span>Operador</span>
+              <select value={assignedToId} onChange={(e) => setAssignedToId(e.target.value)}>
                 <option value="">— escolher —</option>
-                {recursos
-                  .filter((r) => r.status === "AVAILABLE")
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} ({r.kind}, {r.region})
-                    </option>
-                  ))}
+                {operadores.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} ({o.region || "sem região"})
+                  </option>
+                ))}
               </select>
             </label>
             <button
               type="button"
               className="btn btn-primary"
-              onClick={alocar}
-              disabled={busy || !resourceId}
+              onClick={atribuir}
+              disabled={busy || !assignedToId}
             >
-              Alocar
+              Atribuir
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 // frontend/src/pages/ResourcesPage.jsx
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   listResources,
@@ -48,6 +49,9 @@ export default function ResourcesPage() {
   const [filtros, setFiltros] = useState({ status: "", kind: "", region: "" });
 
   const isAdmin = user?.role === "ADMIN";
+  const podeAbrirOcorrencia = ["ADMIN", "OPERATOR", "COORDINATOR"].includes(
+    user?.role,
+  );
 
   const [mostrarForm, setMostrarForm] = useState(false);
   const [editando, setEditando] = useState(null); // recurso em edição
@@ -212,7 +216,19 @@ export default function ResourcesPage() {
                 <span>{r.region}</span>
                 {r.capacity && <span>Capacidade: {r.capacity}</span>}
                 {r.currentIncident && (
-                  <span>Alocado a: {r.currentIncident.title}</span>
+                  <span>
+                    Alocado a:{" "}
+                    {podeAbrirOcorrencia && r.currentIncident.id ? (
+                      <Link
+                        className="resource-incident-link"
+                        to={`/incidents/${r.currentIncident.id}`}
+                      >
+                        {r.currentIncident.title}
+                      </Link>
+                    ) : (
+                      r.currentIncident.title
+                    )}
+                  </span>
                 )}
               </div>
               {isAdmin && (

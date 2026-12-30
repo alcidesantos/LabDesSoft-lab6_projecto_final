@@ -28,35 +28,53 @@ const TIPOS = [
   { value: "OTHER", label: "Outro" },
 ];
 
+const FILTROS_INICIAIS = { status: "", type: "", region: "" };
+const ATRASO_REGIAO_MS = 300;
+
 export default function IncidentsPage() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [incidents, setIncidents] = useState([]);
-  const [filtros, setFiltros] = useState({ status: "", type: "", region: "" });
+  const [consulta, setConsulta] = useState({ filtros: FILTROS_INICIAIS, atraso: 0 });
+  const [resultado, setResultado] = useState(null);
   const [mostrarForm, setMostrarForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
-
-  async function carregar() {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await listIncidents(filtros);
-      setIncidents(res.incidents);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const { filtros } = consulta;
+  const temFiltros = Boolean(filtros.status || filtros.type || filtros.region);
+  const resultadoAtual = resultado?.consulta === consulta ? resultado : null;
+  const incidents = resultadoAtual?.incidents;
 
   useEffect(() => {
-    carregar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtros.status, filtros.type, filtros.region]);
+    let ativa = true;
+
+    async function carregar() {
+      try {
+        const res = await listIncidents(consulta.filtros);
+        if (ativa) setResultado({ consulta, incidents: res.incidents });
+      } catch (error) {
+        if (ativa) setResultado({ consulta, error });
+      }
+    }
+
+    const timer = consulta.atraso ? setTimeout(carregar, consulta.atraso) : null;
+    if (timer === null) carregar();
+
+    return () => {
+      ativa = false;
+      if (timer !== null) clearTimeout(timer);
+    };
+  }, [consulta]);
 
   function atualizarFiltro(field) {
-    return (e) => setFiltros({ ...filtros, [field]: e.target.value });
+    return (e) => {
+      const value = e.target.value;
+      setConsulta((atual) => ({
+        filtros: { ...atual.filtros, [field]: value },
+        atraso: field === "region" ? ATRASO_REGIAO_MS : 0,
+      }));
+    };
+  }
+
+  function recarregar() {
+    setConsulta((atual) => ({ filtros: atual.filtros, atraso: 0 }));
   }
 
   async function criar(payload) {
@@ -65,7 +83,7 @@ export default function IncidentsPage() {
     try {
       await createIncident(payload);
       setMostrarForm(false);
-      await carregar();
+      recarregar();
     } catch (e) {
       setFormError(e);
     } finally {
@@ -128,19 +146,41 @@ export default function IncidentsPage() {
             placeholder="ex.: Santarém"
           />
         </label>
+        <button
+          type="button"
+          className="btn btn-secondary filters-clear"
+          onClick={() => setConsulta({ filtros: FILTROS_INICIAIS, atraso: 0 })}
+          disabled={!temFiltros}
+        >
+          Limpar filtros
+        </button>
       </div>
 
-      {loading && <Loading text="A carregar ocorrências..." />}
-      {error && <ErrorMessage error={error} onRetry={carregar} />}
+      {!resultadoAtual && <Loading text="A carregar ocorrências..." />}
+      {resultadoAtual?.error && (
+        <ErrorMessage error={resultadoAtual.error} onRetry={recarregar} />
+      )}
 
-      {!loading && !error && incidents.length === 0 && (
+      {incidents && (
+        <p role="status">
+          {incidents.length === 1
+            ? "1 ocorrência encontrada"
+            : `${incidents.length} ocorrências encontradas`}
+        </p>
+      )}
+
+      {incidents?.length === 0 && (
         <EmptyState
-          title="Sem ocorrências"
-          description="Não há ocorrências que correspondam aos filtros."
+          title={temFiltros ? "Sem resultados para os filtros" : "Sem ocorrências"}
+          description={
+            temFiltros
+              ? "Não há ocorrências que correspondam aos filtros."
+              : "Não há ocorrências para apresentar."
+          }
         />
       )}
 
-      {!loading && !error && incidents.length > 0 && (
+      {incidents?.length > 0 && (
         <div className="incidents-list">
           {incidents.map((inc) => (
             <Link
